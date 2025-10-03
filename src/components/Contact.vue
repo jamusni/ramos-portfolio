@@ -75,40 +75,18 @@
               {{ isLoading ? "Sending..." : "Send" }}
             </button>
           </div>
+
+          <!-- reCAPTCHA Widget Container UNDER the Submit Button -->
+          <div class="my-3 d-flex justify-content-center" ref="recaptchaContainer"></div>
         </form>
 
       </div>      
     </div>
   </div>
-  <!-- End of Contact Section -->
 </template>
 
-<style scoped>
-.uppercase-text {
-  text-transform: uppercase;
-  text-align: center;
-  display: block;
-  width: 100%;
-}
-
-/* Social Icons Styling */
-.social-icon {
-  color: #fff; /* White color */
-  transition: color 0.3s ease;
-}
-
-.social-icon:hover {
-  color: #0077b5; /* LinkedIn blue on hover */
-  cursor: pointer;
-}
-</style>
-
-
-
-
-
 <script setup>
-import { ref } from "vue";
+import { ref, onMounted, onBeforeUnmount } from "vue";
 import { Notyf } from "notyf";
 import "notyf/notyf.min.css";
 
@@ -122,9 +100,52 @@ const email = ref("");
 const message = ref("");
 const isLoading = ref(false);
 
-const submitForm = async () => {
-  isLoading.value = true;
+// reCAPTCHA Configuration
+const SITE_KEY = "6Ldzt9wrAAAAAI45jTBhP3yNm_72lODo3nyvrGw9";
+const recaptchaContainer = ref(null);
+const recaptchaWidgetId = ref(null);
+const recaptchaToken = ref("");
 
+// reCAPTCHA callbacks
+function onRecaptchaSuccess(token) {
+  recaptchaToken.value = token;
+}
+
+function onRecaptchaExpired() {
+  recaptchaToken.value = "";
+}
+
+// Render the reCAPTCHA widget
+function renderRecaptcha() {
+  if (!window.grecaptcha) {
+    console.error("reCAPTCHA not loaded");
+    return;
+  }
+
+  recaptchaWidgetId.value = window.grecaptcha.render(recaptchaContainer.value, {
+    sitekey: SITE_KEY,
+    size: "normal",
+    callback: onRecaptchaSuccess,
+    "expired-callback": onRecaptchaExpired,
+  });
+}
+
+// Reset reCAPTCHA after submit or error
+function resetRecaptcha() {
+  if (recaptchaWidgetId.value !== null) {
+    window.grecaptcha.reset(recaptchaWidgetId.value);
+    recaptchaToken.value = "";
+  }
+}
+
+// Submit the form
+const submitForm = async () => {
+  if (!recaptchaToken.value) {
+    notyf.error("Please verify that you are not a robot.");
+    return;
+  }
+
+  isLoading.value = true;
   try {
     const response = await fetch("https://api.web3forms.com/submit", {
       method: "POST",
@@ -138,6 +159,7 @@ const submitForm = async () => {
         name: name.value,
         email: email.value,
         message: message.value,
+        "g-recaptcha-response": recaptchaToken.value,
       }),
     });
 
@@ -145,18 +167,52 @@ const submitForm = async () => {
 
     if (result.success) {
       notyf.success("Message Sent!");
-      // Reset form fields
       name.value = "";
       email.value = "";
       message.value = "";
     } else {
-      notyf.error(result.message || "Failed to send message");
+      notyf.error(result.message || "Failed to send message.");
     }
   } catch (error) {
     console.error(error);
-    notyf.error("Failed to send message");
+    notyf.error("Failed to send message.");
   } finally {
     isLoading.value = false;
+    resetRecaptcha();
   }
 };
+
+// Wait for grecaptcha to be ready
+onMounted(() => {
+  const interval = setInterval(() => {
+    if (window.grecaptcha && window.grecaptcha.render) {
+      renderRecaptcha();
+      clearInterval(interval);
+    }
+  }, 100);
+
+  onBeforeUnmount(() => {
+    clearInterval(interval);
+  });
+});
 </script>
+
+<style scoped>
+.uppercase-text {
+  text-transform: uppercase;
+  text-align: center;
+  display: block;
+  width: 100%;
+}
+
+/* Social Icons Styling */
+.social-icon {
+  color: #fff;
+  transition: color 0.3s ease;
+}
+
+.social-icon:hover {
+  color: #0077b5;
+  cursor: pointer;
+}
+</style>
