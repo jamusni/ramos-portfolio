@@ -100,8 +100,8 @@ const email = ref("");
 const message = ref("");
 const isLoading = ref(false);
 
-// reCAPTCHA Configuration
-const SITE_KEY = "6Ldzt9wrAAAAAI45jTBhP3yNm_72lODo3nyvrGw9";
+
+const SITE_KEY = "6Ldzt9wrAAAAAI45jTBhP3yNm_72lODo3nyvrGw9"; 
 const recaptchaContainer = ref(null);
 const recaptchaWidgetId = ref(null);
 const recaptchaToken = ref("");
@@ -115,7 +115,7 @@ function onRecaptchaExpired() {
   recaptchaToken.value = "";
 }
 
-// Render the reCAPTCHA widget
+
 function renderRecaptcha() {
   if (!window.grecaptcha) {
     console.error("reCAPTCHA not loaded");
@@ -130,7 +130,7 @@ function renderRecaptcha() {
   });
 }
 
-// Reset reCAPTCHA after submit or error
+
 function resetRecaptcha() {
   if (recaptchaWidgetId.value !== null) {
     window.grecaptcha.reset(recaptchaWidgetId.value);
@@ -138,7 +138,6 @@ function resetRecaptcha() {
   }
 }
 
-// Submit the form
 const submitForm = async () => {
   if (!recaptchaToken.value) {
     notyf.error("Please verify that you are not a robot.");
@@ -159,7 +158,7 @@ const submitForm = async () => {
         name: name.value,
         email: email.value,
         message: message.value,
-        "g-recaptcha-response": recaptchaToken.value,
+        
       }),
     });
 
@@ -182,7 +181,7 @@ const submitForm = async () => {
   }
 };
 
-// Wait for grecaptcha to be ready
+
 onMounted(() => {
   const interval = setInterval(() => {
     if (window.grecaptcha && window.grecaptcha.render) {
@@ -196,6 +195,7 @@ onMounted(() => {
   });
 });
 </script>
+
 
 <style scoped>
 .uppercase-text {
